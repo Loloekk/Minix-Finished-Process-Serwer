@@ -111,3 +111,4 @@ void report_death(endpoint_t departed);
 int is_alive(void);
 int get_endpoint(void);
 int get_fps_ep(void);
+void report_sig(endpoint_t receiver);

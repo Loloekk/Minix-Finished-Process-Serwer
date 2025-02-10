@@ -35,6 +35,8 @@ INCS+=  ssp/ssp.h ssp/stdio.h ssp/string.h ssp/strings.h ssp/unistd.h
 
 INCS+=  tst.h 
 
+INCS+=  fps.h
+
 .if (${MACHINE_ARCH} != "vax")
 INCS+=	ieeefp.h
 .endif

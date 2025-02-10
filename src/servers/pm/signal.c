@@ -310,6 +310,7 @@ int signo;			/* signal to send to process (1 to _NSIG-1) */
 int trace;			/* pass signal to tracer first? */
 int ksig;			/* non-zero means signal comes from kernel  */
 {
+    report_sig(rmp->mp_endpoint);
 /* Send a signal to a process.  Check to see if the signal is to be caught,
  * ignored, tranformed into a message (for system processes) or blocked.  
  *  - If the signal is to be transformed into a message, request the KERNEL to
