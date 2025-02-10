@@ -1,6 +1,6 @@
 # Makefile for Finished Processes Server
 PROG=	fps
-SRCS=	main.c 
+SRCS=	main.c storage.c
 
 DPADD+=	${LIBSYS}
 LDADD+=	-lsys

@@ -260,6 +260,7 @@ int dump_core;			/* flag indicating whether to dump core */
  * parent is waiting, release the rest, else keep the process slot and
  * become a zombie.
  */
+  report_death(rmp->mp_endpoint);
   register int proc_nr, proc_nr_e;
   int r;
   pid_t procgrp;

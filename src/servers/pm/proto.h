@@ -56,7 +56,6 @@ int do_getepinfo(void);
 int do_getepinfo_o(void);
 int do_svrctl(void);
 int do_getsetpriority(void);
-int do_storeretr(void);
 
 /* schedule.c */
 void sched_init(void);
@@ -101,6 +100,14 @@ pid_t get_free_pid(void);
 int no_sys(void);
 char *find_param(const char *key);
 struct mproc *find_proc(pid_t lpid);
+struct mproc *find_proc_by_endpoint(endpoint_t ept);
 int nice_to_priority(int nice, unsigned *new_q);
 int pm_isokendpt(int ep, int *proc);
 void tell_vfs(struct mproc *rmp, message *m_ptr);
+
+/* funeral_noice_board.c */
+int add_fps(void);
+void report_death(endpoint_t departed);
+int is_alive(void);
+int get_endpoint(void);
+int get_fps_ep(void);

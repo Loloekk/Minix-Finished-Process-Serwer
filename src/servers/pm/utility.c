@@ -97,6 +97,19 @@ pid_t lpid;
   return(NULL);
 }
 
+/*==========================================================================*
+ *                        find_proc_by_endpoint                             *
+ *==========================================================================*/
+struct mproc *find_proc_by_endpoint(endpoint_t ept)
+{
+  register struct mproc *rmp;
+
+  for(rmp = &mproc[0]; rmp < &mproc[NR_PROCS]; rmp++)
+	if ((rmp->mp_flags & IN_USE) && rmp->mp_endpoint == ept)
+		return(rmp);
+
+  return(NULL);
+}
 /*===========================================================================*
  *				nice_to_priority			     *
  *===========================================================================*/
