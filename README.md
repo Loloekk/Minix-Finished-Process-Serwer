@@ -1,55 +1,47 @@
-# Projekt - Serwer informacji o zakończonych procesach
+# MINIX Finished Process Server
 
-Należy rozbudować system Minix o serwer, który będzie się zajmował dostarczaniem informacji o zakończonych procesach.
+This project involves the extension of the **MINIX 3.2.1** operating system by implementing a specialized system server. The server's primary responsibility is to track and notify other processes about the termination of specific target processes.
 
-1. Pierwszy z interfejsów, dostępny dla procesów systemowych obejmuje:
+This project was completed as part of the **Operating Systems** course within the **Theoretical Computer Science** program at the **Jagiellonian University (UJ)**.
 
-* `int watch_exit(endpoint_t ep)` - deklaracja zainteresowania zdarzeniem zakończenia procesu o numerze `ep` (taki proces będziemy nazywać obserwowanym),
-* `int cancel_watch_exit(endpoint_t ep)` - odwołanie powyższego zainteresowania,
-* w sytuacji gdy kończy się obserwowany proces, każdy z obserwujących go procesów powinien otrzymać od serwera wiadomość `notify`,
-* `int query_exit(endpoint_t *epp)` - funkcja zwracająca numer któregoś z obserwowanych przez nadawcę procesów który się zakończył oraz bieżącą liczbę procesów obserwowanych przez proces wywołujący, które się zakończyły, a nie zostały jeszcze zwrócone poprzez tą funkcję. Każdy z zakończonych procesów powinien być zwrócony w tym trybie co najwyżej jeden raz.
+## Project Overview
 
-  Implementacje opisanych powyżej funkcji powinny zostać dodane do biblioteki systemowej dla procesów systemowych (np. w `lib\libsys\`).
+The core of the project is a new system service that manages process exit notifications through two distinct interfaces: one for system processes and one for general user-space processes.
 
+### 1. System Process Interface
+Implemented within the system library (e.g., `lib/libsys/`), this interface allows system-level entities to "subscribe" to the lifecycle of other processes:
 
-2. Drugim interfejsem, tym razem dostępnym dla wszystkich procesów, jest:
+* **`watch_exit(endpoint_t ep)`**: Registers interest in the termination of a process identified by its endpoint.
+* **`cancel_watch_exit(endpoint_t ep)`**: Cancels a previously registered subscription.
+* **Notification Mechanism**: When an observed process terminates, the server sends a `notify` message to all subscribing processes.
+* **`query_exit(endpoint_t *epp)`**: A non-blocking function used to retrieve the ID of a terminated observed process. It also returns the count of pending termination events yet to be processed by the caller.
 
-* `int wait_exit(pid_t p)` - wywołanie blokujące, które zwraca sukces po zakończeniu procesu o identyfikatorze `p`. W przypadku braku takiego procesu lub przerwania za pomocą sygnału zwraca `-1` oraz ustawia `errno` odpowiednio na `ESRCH` i `EINTR`.
+### 2. User-Space Interface
+Implemented in the standard C library (`lib/libc/sys-minix/`), providing a synchronization primitive for any process:
 
-  Implementacja opisanej powyżej funkcji powinna zostać dodana do biblioteki systemowej (np. w `lib\libc\sys-minix\`).
+* **`wait_exit(pid_t p)`**: A blocking call that suspends the calling process until the process with the given PID terminates. 
+* **Signal Handling**: The implementation ensures that if a blocked process receives a signal, the call is interrupted, returning `-1` and setting `errno` to `EINTR`, allowing registered signal handlers to execute immediately.
 
+---
 
-### Sygnały
-Sygnały przychodzące do zablokowanych na `wait_exit` procesach powinny być natychmiast obsługiwane zgodnie z zarejestrowanymi przez proces procedurami obsługi. Funkcja `wait_exit` powinna zostać przerwana i zwrócić wartość `-1` oraz `EINTR` w `errno`.
+## Technical Details
 
-### Opcjonalna funkcjonalność -- `procfs`
-Jeśli proces mający pid `$k` jest zablokowany w oczekiwaniu na zakończenie procesu `w` to w katalogu `\proc\$k` powinien się znaleźć plik `waiting_for` wewnątrz którego powinna się znaleźć dziesiętna reprezentacja pid'u procesu `w`. W pozostałych przypadkach plik powinien być pusty lub nie istnieć.
+The implementation required:
+* Developing a new **MINIX System Server**.
+* Modifying the **System Library (libsys)** and **C Library (libc)**.
+* Managing internal data structures to track observers and observed processes efficiently within the kernel/service environment.
+* Ensuring robust error handling (e.g., `ESRCH` for non-existent processes).
 
-Implementacja tej funkcjonalności jest nieobowiązkowa i będzie traktowana jako trzecie małe zadanie.
+---
 
-### Testy
-Rozwiązanie będzie testowane w systemie MINIX 3.2.1.
-Katalog 'src/tst/' zawiera implementację serwera oferującego schowek na liczbę:
-* operacje 'store' i 'retrieve' domyślnie są blokujące,
-* nieblokujące odpowiedniki to 'store_nb' oraz 'retrieve_nb',
-* liczba przechowywana w schowku jest automatycznie usuwana jeśli proces który ją tam złożył kończy działanie (m.in. do tego używany jest testowany server),
+## Testing & Validation
 
-Katalog 'Tests/' zawiera kilka testów do uruchamiania z poziomu użytkownika:
-* testy korzystają z serwera 'tst'
-* implementacja automatycznych testów znajduje się w 'tsrc',
-* dla uproszczenia instalacji funkcje dostępu do serwera 'tst' są zaimplementowane w nagłówku 'inc/tst_lib.h',
-* do uruchamiania testów służy skrypt 'test.sh',
-  - można mu podać jeden argument który zostanie użyty jako nazwa serwera 'tst' (w 'minix_rs_lookup'),
-  - gdy brak argumentu, domyślna nazwa to "tst",
-* warto uruchomić kilka serwerów (opcja '-label' dla 'service') i uruchamiać testy równocześnie na kilku instancjach (nie za wielu bo może braknąć procesów),
-* katalog 'utils' zawiera programy wykonujące pojedyncze operacje (do testowania z konsoli).
+The repository includes a comprehensive testing suite used to verify the server's functionality. 
 
-## Struktura repozytorium
-* `src/` odzwierciedla fragment struktury katalogów źródeł systemu MINIX.
-Fragment ten zawiera niektóre katalogi w których, mogą się znaleźć części implementacji.
-W celu przetestowania należy skopiować zawartość katalogu `src` z repozytorium do katalogu `/usr/src` w MINIX'e.
-Wskutek tego część plików oryginalnych źródeł zostanie nadpisana.
-Następnie należy zainstalować include'y, przekompilować i zainstalować odpowiednie biblioteki, nowy serwer oraz dostarczony serwer `tst`.
-Aby umożliwić zmiany w podstawowych serwerach systemowych (np. w PM) przed testowaniem zostanie również przekompilowany i zainstalowany obraz systemu.
-Po restarcie systemu, nowa funkcjonalność powinna działać po uruchomieniu serwera.
-* `Tests/` zawiera źródła testów do wywoływania jako użytkownik.
+> **Note:** The test suite, including the `tst` server (a sample "clipboard" service used to trigger process-exit logic) and the automated scripts in `Tests/` and `tsrc/`, were **prepared and provided by the course instructors**. 
+
+The testing environment simulates scenarios where data stored in a temporary server is automatically cleared upon the owner's termination, relying on the notification system implemented in this project.
+
+## Author
+
+* **Karol Bielaszka** - Implementation of the server and library functions.
